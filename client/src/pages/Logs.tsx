@@ -45,6 +45,7 @@ export default function Logs() {
     '出库': 'badge-warning',
     '盘点': 'badge-info',
     '初始入库': 'badge-info',
+    '编辑': 'badge-secondary',
   };
 
   return (
@@ -65,6 +66,7 @@ export default function Logs() {
             <option value="入库">入库</option>
             <option value="出库">出库</option>
             <option value="盘点">盘点</option>
+            <option value="编辑">编辑</option>
             <option value="初始入库">初始入库</option>
           </select>
           <span style={{ fontSize: 13, color: '#999' }}>

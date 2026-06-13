@@ -200,15 +200,21 @@ export default function MaterialList() {
                       </td>
                       <td>
                         {isEditing ? (
-                          <select
-                            className="form-select table-input"
-                            value={editForm.category}
-                            onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
-                          >
-                            {categories.map(c => (
-                              <option key={c} value={c}>{c}</option>
-                            ))}
-                          </select>
+                          <div style={{ position: 'relative' }}>
+                            <input
+                              type="text"
+                              className="form-input table-input"
+                              list={`category-list-${m.id}`}
+                              value={editForm.category}
+                              onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                              placeholder="选择或输入分类"
+                            />
+                            <datalist id={`category-list-${m.id}`}>
+                              {categories.map(c => (
+                                <option key={c} value={c} />
+                              ))}
+                            </datalist>
+                          </div>
                         ) : m.category}
                       </td>
                       <td>
