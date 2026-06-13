@@ -61,6 +61,11 @@ export const materialsAPI = {
   },
   getCategories: () => request('/materials/categories'),
   getById: (id: number) => request(`/materials/${id}`),
+  update: (id: number, data: { name: string; model?: string; category: string; location?: string }) =>
+    request(`/materials/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
 };
 
 // Inventory API

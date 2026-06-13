@@ -12,6 +12,13 @@ interface Material {
   expiry_date: string;
 }
 
+interface EditForm {
+  name: string;
+  model: string;
+  category: string;
+  location: string;
+}
+
 function isExpiringSoon(dateStr: string): boolean {
   if (!dateStr) return false;
   const expiry = new Date(dateStr);
@@ -37,6 +44,9 @@ export default function MaterialList() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState<EditForm>({ name: '', model: '', category: '', location: '' });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     loadCategories();
@@ -64,6 +74,43 @@ export default function MaterialList() {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  }
+
+  function startEdit(m: Material) {
+    setEditingId(m.id);
+    setEditForm({
+      name: m.name,
+      model: m.model || '',
+      category: m.category,
+      location: m.location || '',
+    });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+  }
+
+  async function saveEdit(id: number) {
+    if (!editForm.name.trim() || !editForm.category.trim()) {
+      alert('物资名称和分类不能为空');
+      return;
+    }
+    setSaving(true);
+    try {
+      await materialsAPI.update(id, {
+        name: editForm.name.trim(),
+        model: editForm.model.trim() || undefined,
+        category: editForm.category.trim(),
+        location: editForm.location.trim() || undefined,
+      });
+      setEditingId(null);
+      loadMaterials();
+      loadCategories();
+    } catch (err: any) {
+      alert(err.message || '保存失败');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -110,34 +157,75 @@ export default function MaterialList() {
                 <th>存放位置</th>
                 <th>有效期</th>
                 <th>状态</th>
+                <th>操作</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: 40, color: '#999' }}>加载中...</td>
+                  <td colSpan={9} style={{ textAlign: 'center', padding: 40, color: '#999' }}>加载中...</td>
                 </tr>
               ) : materials.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: 40, color: '#999' }}>暂无物资数据</td>
+                  <td colSpan={9} style={{ textAlign: 'center', padding: 40, color: '#999' }}>暂无物资数据</td>
                 </tr>
               ) : (
                 materials.map(m => {
                   const expired = isExpired(m.expiry_date);
                   const expiring = isExpiringSoon(m.expiry_date);
                   const rowClass = expired || expiring ? 'expiring-soon' : '';
+                  const isEditing = editingId === m.id;
                   return (
                     <tr key={m.id} className={rowClass}>
                       <td>{m.code}</td>
-                      <td style={{ fontWeight: 500 }}>{m.name}</td>
-                      <td>{m.model}</td>
-                      <td>{m.category}</td>
+                      <td style={{ fontWeight: 500 }}>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            className="form-input table-input"
+                            value={editForm.name}
+                            onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                          />
+                        ) : m.name}
+                      </td>
+                      <td>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            className="form-input table-input"
+                            value={editForm.model}
+                            onChange={(e) => setEditForm({ ...editForm, model: e.target.value })}
+                          />
+                        ) : m.model}
+                      </td>
+                      <td>
+                        {isEditing ? (
+                          <select
+                            className="form-select table-input"
+                            value={editForm.category}
+                            onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                          >
+                            {categories.map(c => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                        ) : m.category}
+                      </td>
                       <td>
                         <span style={{ fontWeight: 600, color: m.quantity === 0 ? '#d32f2f' : '#333' }}>
                           {m.quantity}
                         </span>
                       </td>
-                      <td>{m.location}</td>
+                      <td>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            className="form-input table-input"
+                            value={editForm.location}
+                            onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
+                          />
+                        ) : m.location}
+                      </td>
                       <td style={{ color: expired ? '#d32f2f' : expiring ? '#e65100' : '#333', fontWeight: expired || expiring ? 600 : 400 }}>
                         {formatDate(m.expiry_date)}
                       </td>
@@ -148,6 +236,33 @@ export default function MaterialList() {
                           <span className="badge badge-warning">即将过期</span>
                         ) : (
                           <span className="badge badge-success">正常</span>
+                        )}
+                      </td>
+                      <td>
+                        {isEditing ? (
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button
+                              className="btn btn-primary btn-sm"
+                              onClick={() => saveEdit(m.id)}
+                              disabled={saving}
+                            >
+                              {saving ? '保存中...' : '保存'}
+                            </button>
+                            <button
+                              className="btn btn-default btn-sm"
+                              onClick={cancelEdit}
+                              disabled={saving}
+                            >
+                              取消
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            className="btn btn-link btn-sm"
+                            onClick={() => startEdit(m)}
+                          >
+                            编辑
+                          </button>
                         )}
                       </td>
                     </tr>
